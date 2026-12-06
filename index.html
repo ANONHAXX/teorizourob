@@ -146,6 +146,7 @@
   html[dir="rtl"] button {
     font-family:"Cairo","Segoe UI","Tahoma",sans-serif;
   }
+  html[dir="rtl"] .brand h1 { letter-spacing:0; font-size:15px; text-transform:none; }
   html[dir="rtl"] .q-text { line-height:1.75; font-size:20px; }
   html[dir="rtl"] .opt    { font-size:16px; line-height:1.7; }
   html[dir="rtl"] .expl   { line-height:1.8; font-size:15px; }
@@ -482,6 +483,7 @@
       box-shadow:0 0 50px rgba(0,0,0,.55);
     }
     html[dir="rtl"] .side { transform:translateX(104%); border-left:1px solid var(--border); border-right:none; }
+    html[dir="rtl"] .side.open { transform:translateX(0); }
     .side.open { transform:translateX(0); }
     .scrim { display:block; }
     body.nav-open { overflow:hidden; }
@@ -675,10 +677,14 @@
       htmlEl.lang = state.lang;
     }
 
+    const brandLabels = { en:'Zourob Theory', ar:'نظرية زوروب', sv:'Zourob Teori' };
+
     function renderSidebar(){
       document.querySelectorAll('.lang-btn').forEach(b=>{
         b.classList.toggle('active', b.dataset.lang===state.lang);
       });
+      const brandEl = document.querySelector('.brand h1');
+      if (brandEl) brandEl.textContent = brandLabels[state.lang] || brandLabels.en;
 
       // Final Test button
       const ftBtn = document.getElementById('finalTestBtn');
