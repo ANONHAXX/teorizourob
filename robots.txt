@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://anonhaxx.github.io/teorizourob/sitemap.xml
