@@ -1,0 +1,12 @@
+# Do not publish — contains the server exploit, bearer tokens, probe creds
+MEMORY.md
+data/
+apk/
+scripts/
+serve.bat
+
+# Build / local
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
