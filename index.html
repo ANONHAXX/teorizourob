@@ -616,10 +616,14 @@
             <p>Gratis alternativ till Zourob premium. Komplett frågebank för svenska körkortsteorin — alla 915 övningar från Zourob-appen, med originalbilderna, rätta svar och fullständiga förklaringar. Innehåller en 65-frågors, 50-minuters, 52-för-godkänt Trafikverket-simulering. Inget att installera, inget att betala, inget konto. Zourob upplåst. Zourob premium gratis. Zourob app gratis. Körkortsteori på arabiska. Körkortsprov arabiska. Teoriprov arabiska online. B-körkort teori arabiska. Teori Zourob på svenska. Trafikverket körkort arabiska.</p>
           </div>
         </div>`;
+      const hasAnyProgress = totalAnswered > 0 || hist.length > 0;
       mainEl.innerHTML = `
-        <div class="home-head">
-          <h2>${t('title')}</h2>
-          <p>${ZOUROB_DATA.levels.length} · ${totalQ} · ${t('subtitle')}</p>
+        <div class="home-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;">
+          <div>
+            <h2>${t('title')}</h2>
+            <p>${ZOUROB_DATA.levels.length} · ${totalQ} · ${t('subtitle')}</p>
+          </div>
+          ${hasAnyProgress ? `<button class="btn" id="resetAllBtn" style="color:var(--bad);border-color:var(--bad);">↻ ${escapeHtml(ux('resetAll'))}</button>` : ''}
         </div>
         ${heroHtml}
         <div class="stats-hero">
@@ -636,6 +640,14 @@
       mainEl.querySelectorAll('.card').forEach(el=>{
         el.onclick = ()=>openLevel(parseInt(el.dataset.id,10));
       });
+      const rab = document.getElementById('resetAllBtn');
+      if (rab) rab.onclick = ()=>{
+        if (!confirm(ux('confirmResetAll'))) return;
+        resetAllProgress();
+        try { localStorage.removeItem(FT_HISTORY_KEY); } catch(e){}
+        state.picks = {};
+        render();
+      };
     }
 
     function renderLevel(){
@@ -668,6 +680,7 @@
             <h2>${escapeHtml(levelName(L))}</h2>
             <div class="meta">${t('question')} ${state.qIdx+1} / ${L.questions.length}  ·  ${correctCount}/${answered} ${t('correct')}  ·  ${st.answered}/${st.total} ${state.lang==='ar'?'إجمالي':state.lang==='sv'?'totalt':'total'}</div>
           </div>
+          <button class="btn" id="lvlReset" title="${escapeHtml(ux('reset'))}">↻ ${escapeHtml(ux('reset'))}</button>
         </div>
         <div class="bar-wrap" style="margin:-10px 0 20px;"><div class="fill${st.done?' done':''}" style="width:${st.pct}%"></div></div>
         ${q.img ? (/\.(mp4|webm|mov)$/i.test(q.img)
@@ -688,6 +701,15 @@
       $('#prev').onclick = ()=>go(-1);
       $('#next').onclick = ()=>go(+1);
       $('#reveal').onclick = ()=>pick(-1);
+      const rb = document.getElementById('lvlReset');
+      if (rb) rb.onclick = ()=>{
+        if (!confirm(ux('confirmReset'))) return;
+        resetLvlProgress(L.id);
+        // clear only this level's session picks
+        L.questions.forEach(q => { delete state.picks[q.id]; });
+        state.qIdx = 0;
+        render();
+      };
     }
 
     function pick(i){
@@ -723,6 +745,13 @@
     }
 
     // ===== Final Test =====
+    const uiExtra = {
+      en: { reset:'Reset exercise', resetAll:'Reset all progress', confirmReset:'Clear this exercise\'s progress and start over?', confirmResetAll:'Clear ALL progress (every exercise + final test history)? This cannot be undone.' },
+      ar: { reset:'إعادة التمرين', resetAll:'إعادة كل التقدم', confirmReset:'مسح تقدم هذا التمرين والبدء من جديد؟', confirmResetAll:'مسح كل التقدم (جميع التمارين وسجل الاختبار النهائي)؟ لا يمكن التراجع.' },
+      sv: { reset:'Återställ övning', resetAll:'Återställ alla framsteg', confirmReset:'Rensa den här övningens framsteg och börja om?', confirmResetAll:'Rensa ALLA framsteg (alla övningar och slutprovshistorik)? Går inte att ångra.' },
+    };
+    function ux(k){ return (uiExtra[state.lang] || uiExtra.en)[k] || k; }
+
     const ftLabels = {
       en: { name:'Final Test', title:'Final Test — Trafikverket Simulation',
             sub:'Mirrors the real Swedish driving-theory exam: 65 questions, 50 minutes, 52 to pass. No feedback during the test — results revealed only at the end.',
