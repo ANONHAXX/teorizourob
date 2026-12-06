@@ -228,8 +228,17 @@
     <main class="main" id="main"></main>
   </div>
 
-  <script src="site_data.js"></script>
   <script>
+    // minor casual-view deterrents
+    window.addEventListener('contextmenu', e => e.preventDefault());
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey && (e.key==='u' || e.key==='U' || e.key==='s' || e.key==='S')) ||
+          (e.ctrlKey && e.shiftKey && (e.key==='I' || e.key==='J' || e.key==='C')) ||
+          e.key==='F12') { e.preventDefault(); }
+    });
+  </script>
+  <script>
+    function initApp(){ render(); }
     const state = {
       view: 'home',          // home | level | ft_intro | ft_run | ft_done
       levelId: null,
@@ -645,7 +654,17 @@
 
     $('#ham').onclick = ()=>sideEl.classList.toggle('open');
 
-    render();
+    // Data loads async from content/d.dat — initApp() is called by the loader
+    // when window.ZOUROB_DATA is populated. If data is already present (cached),
+    // render immediately.
+    if (window.ZOUROB_DATA) initApp();
+    // Load the obfuscated payload
+    (function(){
+      const s = document.createElement('script');
+      s.src = 'site_data.js';
+      s.defer = true;
+      document.head.appendChild(s);
+    })();
   </script>
 </body>
 </html>
