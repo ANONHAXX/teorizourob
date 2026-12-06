@@ -142,6 +142,70 @@
   kbd { background:var(--panel2); border:1px solid var(--border); border-radius:5px;
     padding:1px 6px; font-size:11px; color:var(--muted); font-family:inherit; }
   .hint { color:var(--muted); font-size:12px; margin-top:16px; }
+
+  /* Final Test button + session UI */
+  .ft-btn {
+    width:100%; padding:11px 12px; border-radius:10px; cursor:pointer;
+    margin-bottom:8px; border:1px solid #d08b20; background:rgba(208,139,32,.14);
+    color:#f0c674; font-family:inherit;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+  }
+  .ft-btn:hover { background:rgba(208,139,32,.22); }
+  .ft-btn.active { background:rgba(208,139,32,.3); }
+  .ft-btn .lname { font-size:14px; font-weight:600; letter-spacing:.02em; }
+  .ft-btn .ltag { font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+    color:#f0c674; background:rgba(208,139,32,.3); padding:3px 7px; border-radius:99px; }
+  .side-sep { height:1px; background:var(--border); margin:4px 8px 10px; }
+
+  .ft-intro { padding:40px 0 0; }
+  .ft-intro h2 { font-size:28px; margin:0 0 10px; color:#f0c674; }
+  .ft-intro .sub { color:var(--muted); margin-bottom:28px; }
+  .rules { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:28px; }
+  .rule {
+    background:var(--panel); border:1px solid var(--border); padding:16px; border-radius:10px;
+  }
+  .rule .big { font-size:26px; font-weight:700; color:#f0c674; margin-bottom:4px; }
+  .rule .lbl { font-size:12px; color:var(--muted); letter-spacing:.08em; text-transform:uppercase; }
+  .ft-start { background:#f0c674; color:#1a1109; border:none; padding:14px 28px;
+    border-radius:10px; font-size:15px; font-weight:700; cursor:pointer; font-family:inherit; }
+  .ft-start:hover { background:#f5d088; }
+  .ft-rules { color:var(--text); font-size:14px; line-height:1.7; margin-bottom:28px;
+    padding:16px 18px; background:var(--panel); border:1px solid var(--border);
+    border-inline-start:3px solid #f0c674; border-radius:10px; }
+
+  .timer { font-variant-numeric:tabular-nums; font-size:14px; color:var(--muted);
+    direction:ltr; unicode-bidi:plaintext; }
+  .timer.warn { color:#f0c674; }
+  .timer.danger { color:var(--bad); font-weight:600; }
+
+  .ft-progress { height:4px; background:var(--panel); border-radius:99px;
+    margin-bottom:22px; overflow:hidden; }
+  .ft-progress .bar { height:100%; background:#f0c674; transition:width .25s; }
+
+  .result-hero { text-align:center; padding:30px 0 20px; }
+  .result-hero .score { font-size:56px; font-weight:800; line-height:1; margin-bottom:6px;
+    direction:ltr; unicode-bidi:plaintext; display:inline-block; }
+  .result-hero .score.pass { color:var(--ok); }
+  .result-hero .score.fail { color:var(--bad); }
+  .result-hero .verdict { font-size:20px; margin:8px 0 4px; }
+  .result-hero .meta { color:var(--muted); font-size:14px; }
+  .result-actions { display:flex; gap:10px; justify-content:center; margin:14px 0 30px; flex-wrap:wrap; }
+
+  .review-list { display:flex; flex-direction:column; gap:12px; }
+  .review-item { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .review-item.correct { border-inline-start:3px solid var(--ok); }
+  .review-item.wrong { border-inline-start:3px solid var(--bad); }
+  .review-item.skipped { border-inline-start:3px solid var(--muted); opacity:.85; }
+  .review-item .ri-head { display:flex; justify-content:space-between; gap:12px; font-size:12px; color:var(--muted); margin-bottom:6px; }
+  .review-item .ri-head .verd { font-weight:700; }
+  .review-item .ri-head .correct { color:var(--ok); }
+  .review-item .ri-head .wrong { color:var(--bad); }
+  .review-item .ri-head .skipped { color:var(--muted); }
+  .review-item .ri-q { font-size:14px; margin-bottom:6px; }
+  .review-item .ri-ans { font-size:13px; line-height:1.55; }
+  .review-item .ri-ans .ok { color:var(--ok); }
+  .review-item .ri-ans .bad { color:var(--bad); text-decoration:line-through; opacity:.75; }
+  .review-item .ri-expl { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.55; }
 </style>
 </head>
 <body>
@@ -154,6 +218,11 @@
         <button class="lang-btn" data-lang="ar">ع</button>
         <button class="lang-btn" data-lang="sv">SV</button>
       </div>
+      <button id="finalTestBtn" class="lvl ft-btn">
+        <span class="lname"></span>
+        <span class="ltag">65</span>
+      </button>
+      <div class="side-sep"></div>
       <div id="lvlList"></div>
     </aside>
     <main class="main" id="main"></main>
@@ -162,12 +231,18 @@
   <script src="site_data.js"></script>
   <script>
     const state = {
-      view: 'home',
+      view: 'home',          // home | level | ft_intro | ft_run | ft_done
       levelId: null,
       qIdx: 0,
       picks: {},
       lang: (localStorage.getItem('zourob_lang') || 'en'),
+      ft: null,              // { questions:[], picks:{}, idx:0, startMs, endMs, submittedMs }
     };
+
+    const FT_TOTAL = 65;
+    const FT_MINUTES = 50;
+    const FT_PASS = 52;
+    const FT_MS = FT_MINUTES * 60 * 1000;
 
     const $ = s => document.querySelector(s);
     const listEl = $('#lvlList');
@@ -185,10 +260,15 @@
     }
 
     function renderSidebar(){
-      // highlight language button
       document.querySelectorAll('.lang-btn').forEach(b=>{
         b.classList.toggle('active', b.dataset.lang===state.lang);
       });
+
+      // Final Test button
+      const ftBtn = document.getElementById('finalTestBtn');
+      ftBtn.querySelector('.lname').textContent = ftL('name');
+      ftBtn.classList.toggle('active', state.view.startsWith('ft_'));
+      ftBtn.onclick = ()=>{ state.view='ft_intro'; sideEl.classList.remove('open'); render(); };
 
       listEl.innerHTML = '';
       const homeRow = document.createElement('div');
@@ -307,7 +387,239 @@
       applyDir();
       renderSidebar();
       if(state.view==='home') renderHome();
+      else if(state.view==='ft_intro') renderFtIntro();
+      else if(state.view==='ft_run') renderFtRun();
+      else if(state.view==='ft_done') renderFtDone();
       else renderLevel();
+    }
+
+    // ===== Final Test =====
+    const ftLabels = {
+      en: { name:'Final Test', title:'Final Test — Trafikverket Simulation',
+            sub:'Mirrors the real Swedish driving-theory exam: 65 questions, 50 minutes, 52 to pass. No feedback during the test — results revealed only at the end.',
+            rules_total:'Questions', rules_time:'Minutes', rules_pass:'To pass',
+            rules_detail:['The real test has 70 questions but only 65 are scored (5 are unmarked trial questions). We simulate the 65 scored ones.',
+              'You get one pass through the questions. You can revisit previous questions but every answer is final once you move on.',
+              'The timer runs continuously. When it reaches zero the test auto-submits.',
+              'You will NOT know which answers were right or wrong until you submit. Just like the real prov.'],
+            start:'Start Test', remaining:'Remaining', submit:'Submit test now', confirm:'Submit now? You cannot resume afterwards.',
+            yourAnswer:'Your answer', correctAnswer:'Correct answer', skipped:'(skipped)',
+            score:'Score', pass:'PASSED', fail:'DID NOT PASS', correctWord:'correct', timeTaken:'Time taken',
+            review:'Question-by-question review', restart:'Take another test', backHome:'Back to home',
+            answer_label:'Answer',
+      },
+      ar: { name:'الاختبار النهائي', title:'الاختبار النهائي — محاكاة ترافيكفيركت',
+            sub:'محاكاة لاختبار النظرية السويدي الحقيقي: 65 سؤالاً، 50 دقيقة، 52 للنجاح. لا توجد تغذية راجعة أثناء الاختبار — تظهر النتائج فقط في النهاية.',
+            rules_total:'أسئلة', rules_time:'دقائق', rules_pass:'للنجاح',
+            rules_detail:['الاختبار الحقيقي يحتوي على 70 سؤالاً ولكن 65 فقط يتم تسجيلها (5 أسئلة تجريبية غير معلمة). نحن نحاكي الـ 65 المسجلة.',
+              'لك مرور واحد عبر الأسئلة. يمكنك مراجعة الأسئلة السابقة ولكن كل إجابة نهائية.',
+              'الوقت يعمل باستمرار. عند انتهاء الوقت يُسلم الاختبار تلقائياً.',
+              'لن تعرف الإجابات الصحيحة أو الخاطئة إلا بعد التسليم. تماماً كالاختبار الحقيقي.'],
+            start:'ابدأ الاختبار', remaining:'المتبقي', submit:'تسليم الاختبار الآن', confirm:'تسليم الآن؟ لا يمكن المتابعة بعد ذلك.',
+            yourAnswer:'إجابتك', correctAnswer:'الإجابة الصحيحة', skipped:'(تم التخطي)',
+            score:'النتيجة', pass:'نجحت', fail:'لم تنجح', correctWord:'إجابة صحيحة', timeTaken:'الوقت المستغرق',
+            review:'مراجعة سؤال بسؤال', restart:'اختبار آخر', backHome:'العودة للرئيسية',
+            answer_label:'الإجابة',
+      },
+      sv: { name:'Slutprov', title:'Slutprov — Trafikverket-simulering',
+            sub:'En simulering av det riktiga teoriprovet för B-körkort: 65 frågor, 50 minuter, 52 för att klara. Ingen feedback under provet — resultatet visas först i slutet.',
+            rules_total:'Frågor', rules_time:'Minuter', rules_pass:'För godkänt',
+            rules_detail:['Det riktiga provet har 70 frågor men bara 65 räknas (5 är omärkta försöksfrågor). Vi simulerar de 65 som räknas.',
+              'Du har en genomgång. Du kan gå tillbaka till tidigare frågor men varje svar är slutgiltigt.',
+              'Tiden löper hela tiden. När tiden är slut skickas provet in automatiskt.',
+              'Du får INTE veta vilka svar som var rätt eller fel förrän du skickar in. Precis som på riktigt.'],
+            start:'Starta prov', remaining:'Kvar', submit:'Skicka in provet nu', confirm:'Skicka in nu? Du kan inte fortsätta efter det.',
+            yourAnswer:'Ditt svar', correctAnswer:'Rätt svar', skipped:'(hoppat över)',
+            score:'Poäng', pass:'GODKÄND', fail:'EJ GODKÄND', correctWord:'rätt', timeTaken:'Tid',
+            review:'Genomgång fråga för fråga', restart:'Gör ett nytt prov', backHome:'Tillbaka till start',
+            answer_label:'Svar',
+      },
+    };
+    function ftL(k){ return (ftLabels[state.lang] || ftLabels.en)[k]; }
+
+    function startFinalTest(){
+      // flatten all questions, shuffle, take 65
+      const pool = [];
+      ZOUROB_DATA.levels.forEach(L => L.questions.forEach(q => pool.push({ levelId:L.id, q })));
+      // Fisher-Yates
+      for(let i=pool.length-1; i>0; i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [pool[i],pool[j]] = [pool[j],pool[i]];
+      }
+      const picked = pool.slice(0, FT_TOTAL);
+      state.ft = {
+        questions: picked,
+        picks: {},
+        idx: 0,
+        startMs: Date.now(),
+        endMs: Date.now() + FT_MS,
+        submittedMs: null,
+      };
+      state.view = 'ft_run';
+      render();
+      startTimer();
+    }
+
+    let ftTimerHandle = null;
+    function startTimer(){
+      clearInterval(ftTimerHandle);
+      ftTimerHandle = setInterval(()=>{
+        if(!state.ft || state.view !== 'ft_run'){ clearInterval(ftTimerHandle); return; }
+        const left = state.ft.endMs - Date.now();
+        if(left <= 0){
+          clearInterval(ftTimerHandle);
+          submitFinalTest(true);
+          return;
+        }
+        const el = document.getElementById('ftTimer');
+        if(el){
+          el.textContent = fmtTime(left);
+          el.classList.toggle('warn', left < 10*60*1000);
+          el.classList.toggle('danger', left < 2*60*1000);
+        }
+      }, 250);
+    }
+    function fmtTime(ms){
+      if(ms < 0) ms = 0;
+      const s = Math.floor(ms/1000);
+      const m = Math.floor(s/60), r = s%60;
+      return String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0');
+    }
+
+    function renderFtIntro(){
+      state.ft = null;
+      clearInterval(ftTimerHandle);
+      const rulesLis = ftL('rules_detail').map(r=>`<div>• ${escapeHtml(r)}</div>`).join('');
+      mainEl.innerHTML = `
+        <div class="ft-intro">
+          <h2>${escapeHtml(ftL('title'))}</h2>
+          <p class="sub">${escapeHtml(ftL('sub'))}</p>
+          <div class="rules">
+            <div class="rule"><div class="big">${FT_TOTAL}</div><div class="lbl">${escapeHtml(ftL('rules_total'))}</div></div>
+            <div class="rule"><div class="big">${FT_MINUTES}</div><div class="lbl">${escapeHtml(ftL('rules_time'))}</div></div>
+            <div class="rule"><div class="big">${FT_PASS}/${FT_TOTAL}</div><div class="lbl">${escapeHtml(ftL('rules_pass'))}</div></div>
+          </div>
+          <div class="ft-rules">${rulesLis}</div>
+          <button class="ft-start" id="ftStart">${escapeHtml(ftL('start'))}</button>
+        </div>
+      `;
+      document.getElementById('ftStart').onclick = startFinalTest;
+    }
+
+    function renderFtRun(){
+      const ft = state.ft;
+      const entry = ft.questions[ft.idx];
+      const q = entry.q;
+      const loc = q[state.lang] || q.en;
+      const picked = ft.picks[ft.idx];
+      const answered = Object.keys(ft.picks).length;
+      const pct = Math.round((ft.idx / ft.questions.length) * 100);
+      const left = ft.endMs - Date.now();
+
+      const optsHtml = loc.options.map((opt,i)=>{
+        const sel = (picked === i) ? ' style="border-color:var(--accent);background:rgba(77,163,255,.1);"' : '';
+        return `<button class="opt" data-i="${i}"${sel}><span class="idx">${i+1}</span><span>${escapeHtml(opt)}</span></button>`;
+      }).join('');
+
+      mainEl.innerHTML = `
+        <div class="q-head">
+          <div class="lvltitle">${escapeHtml(ftL('name'))}</div>
+          <div class="pos">${escapeHtml(ftL('answer_label'))} ${ft.idx+1} / ${ft.questions.length}  ·  ${answered}/${ft.questions.length}</div>
+          <div class="timer" id="ftTimer">${fmtTime(left)}</div>
+        </div>
+        <div class="ft-progress"><div class="bar" style="width:${pct}%"></div></div>
+        ${q.img ? (/\.(mp4|webm|mov)$/i.test(q.img)
+          ? `<video class="q-img" src="${q.img}" controls autoplay muted loop playsinline onerror="this.classList.add('hide')"></video>`
+          : `<img class="q-img" src="${q.img}" alt="question image" onerror="this.classList.add('hide')">`) : ''}
+        <div class="q-text">${escapeHtml(loc.text)}</div>
+        <div class="opts">${optsHtml}</div>
+        <div class="nav">
+          <button class="btn" id="prev" ${ft.idx===0?'disabled':''}>${t('prev')}</button>
+          <button class="btn" id="ftSubmit" style="color:#f0c674;border-color:#d08b20;">${escapeHtml(ftL('submit'))}</button>
+          <button class="btn primary" id="next">${ft.idx===ft.questions.length-1 ? escapeHtml(ftL('submit')) : t('next')}</button>
+        </div>
+      `;
+
+      mainEl.querySelectorAll('.opt').forEach(el=>{
+        el.onclick = ()=>{
+          ft.picks[ft.idx] = parseInt(el.dataset.i,10);
+          render();
+        };
+      });
+      document.getElementById('prev').onclick = ()=>{ if(ft.idx>0){ ft.idx--; render(); } };
+      document.getElementById('next').onclick = ()=>{
+        if(ft.idx < ft.questions.length-1){ ft.idx++; render(); }
+        else if(confirm(ftL('confirm'))) submitFinalTest(false);
+      };
+      document.getElementById('ftSubmit').onclick = ()=>{
+        if(confirm(ftL('confirm'))) submitFinalTest(false);
+      };
+    }
+
+    function submitFinalTest(autoByTimer){
+      clearInterval(ftTimerHandle);
+      state.ft.submittedMs = Date.now();
+      state.ft.autoByTimer = !!autoByTimer;
+      state.view = 'ft_done';
+      render();
+    }
+
+    function renderFtDone(){
+      const ft = state.ft;
+      let correct = 0, wrong = 0, skipped = 0;
+      ft.questions.forEach((entry,i)=>{
+        const p = ft.picks[i];
+        if(p === undefined) skipped++;
+        else if(p === entry.q.correct) correct++;
+        else wrong++;
+      });
+      const passed = correct >= FT_PASS;
+      const ms = (ft.submittedMs - ft.startMs);
+      const mins = Math.floor(ms/60000), secs = Math.floor((ms%60000)/1000);
+
+      const items = ft.questions.map((entry,i)=>{
+        const q = entry.q;
+        const loc = q[state.lang] || q.en;
+        const p = ft.picks[i];
+        const isCorrect = p === q.correct;
+        const isSkipped = p === undefined;
+        const cls = isSkipped ? 'skipped' : (isCorrect ? 'correct' : 'wrong');
+        const verd = isSkipped ? `<span class="skipped">—</span>` : (isCorrect ? `<span class="correct">✓ ${escapeHtml(ftL('pass').split(' ')[0])}</span>` : `<span class="wrong">✗</span>`);
+        let ansLine;
+        if(isSkipped){
+          ansLine = `<span class="ok">${escapeHtml(ftL('correctAnswer'))}: ${escapeHtml(loc.options[q.correct])}</span> &nbsp; <span style="color:var(--muted);">${escapeHtml(ftL('skipped'))}</span>`;
+        } else if(isCorrect){
+          ansLine = `<span class="ok">${escapeHtml(loc.options[q.correct])}</span>`;
+        } else {
+          ansLine = `<span class="bad">${escapeHtml(ftL('yourAnswer'))}: ${escapeHtml(loc.options[p])}</span><br>
+                     <span class="ok">${escapeHtml(ftL('correctAnswer'))}: ${escapeHtml(loc.options[q.correct])}</span>`;
+        }
+        return `<div class="review-item ${cls}">
+          <div class="ri-head">
+            <span>#${i+1}</span>
+            <span class="verd">${verd}</span>
+          </div>
+          <div class="ri-q">${escapeHtml(loc.text)}</div>
+          <div class="ri-ans">${ansLine}</div>
+          ${loc.explanation ? `<div class="ri-expl">${escapeHtml(loc.explanation)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      mainEl.innerHTML = `
+        <div class="result-hero">
+          <div class="score ${passed?'pass':'fail'}">${correct} / ${ft.questions.length}</div>
+          <div class="verdict ${passed?'pass':'fail'}" style="color:${passed?'var(--ok)':'var(--bad)'}">${escapeHtml(passed ? ftL('pass') : ftL('fail'))}</div>
+          <div class="meta">${correct} ${escapeHtml(ftL('correctWord'))} · ${wrong} ${state.lang==='ar'?'خطأ':state.lang==='sv'?'fel':'wrong'} · ${skipped} ${escapeHtml(ftL('skipped').replace(/[()]/g,''))} · ${escapeHtml(ftL('timeTaken'))}: ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}${ft.autoByTimer?' ⏰':''}</div>
+        </div>
+        <div class="result-actions">
+          <button class="btn primary" id="ftAgain">${escapeHtml(ftL('restart'))}</button>
+          <button class="btn" id="ftHome">${escapeHtml(ftL('backHome'))}</button>
+        </div>
+        <h3 style="margin:30px 0 14px;font-size:16px;letter-spacing:.04em;color:var(--muted);">${escapeHtml(ftL('review'))}</h3>
+        <div class="review-list">${items}</div>
+      `;
+      document.getElementById('ftAgain').onclick = ()=>{ state.view='ft_intro'; render(); };
+      document.getElementById('ftHome').onclick = ()=>{ state.view='home'; render(); };
     }
 
     document.addEventListener('keydown', e=>{
