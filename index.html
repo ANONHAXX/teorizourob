@@ -192,7 +192,8 @@
   .result-actions { display:flex; gap:10px; justify-content:center; margin:14px 0 30px; flex-wrap:wrap; }
 
   .review-list { display:flex; flex-direction:column; gap:12px; }
-  .review-item { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; }
+  .review-item { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; transition:border-color .12s, transform .08s; }
+  .review-item:hover { border-color:var(--accent-dim); transform:translateY(-1px); }
   .review-item.correct { border-inline-start:3px solid var(--ok); }
   .review-item.wrong { border-inline-start:3px solid var(--bad); }
   .review-item.skipped { border-inline-start:3px solid var(--muted); opacity:.85; }
@@ -245,7 +246,7 @@
       qIdx: 0,
       picks: {},
       lang: (localStorage.getItem('zourob_lang') || 'en'),
-      ft: null,              // { questions:[], picks:{}, idx:0, startMs, endMs, submittedMs }
+      ft: null,              // { questions:[], picks:{}, idx:0, startMs, endMs, submittedMs, reviewIdx:null }
     };
 
     const FT_TOTAL = 65;
@@ -463,6 +464,7 @@
         startMs: Date.now(),
         endMs: Date.now() + FT_MS,
         submittedMs: null,
+        reviewIdx: null,
       };
       state.view = 'ft_run';
       render();
@@ -575,6 +577,10 @@
 
     function renderFtDone(){
       const ft = state.ft;
+      // detail view for a single question
+      if (ft.reviewIdx !== null && ft.reviewIdx !== undefined) {
+        return renderFtReviewDetail();
+      }
       let correct = 0, wrong = 0, skipped = 0;
       ft.questions.forEach((entry,i)=>{
         const p = ft.picks[i];
@@ -603,7 +609,7 @@
           ansLine = `<span class="bad">${escapeHtml(ftL('yourAnswer'))}: ${escapeHtml(loc.options[p])}</span><br>
                      <span class="ok">${escapeHtml(ftL('correctAnswer'))}: ${escapeHtml(loc.options[q.correct])}</span>`;
         }
-        return `<div class="review-item ${cls}">
+        return `<div class="review-item ${cls}" data-rev-idx="${i}" style="cursor:pointer;">
           <div class="ri-head">
             <span>#${i+1}</span>
             <span class="verd">${verd}</span>
@@ -629,6 +635,85 @@
       `;
       document.getElementById('ftAgain').onclick = ()=>{ state.view='ft_intro'; render(); };
       document.getElementById('ftHome').onclick = ()=>{ state.view='home'; render(); };
+
+      // click on any review item -> open detail view
+      mainEl.querySelectorAll('.review-item').forEach(el=>{
+        el.onclick = ()=>{
+          state.ft.reviewIdx = parseInt(el.dataset.revIdx, 10);
+          window.scrollTo(0,0);
+          render();
+        };
+      });
+    }
+
+    function renderFtReviewDetail(){
+      const ft = state.ft;
+      const i = ft.reviewIdx;
+      const entry = ft.questions[i];
+      const q = entry.q;
+      const loc = q[state.lang] || q.en;
+      const p = ft.picks[i];
+      const isCorrect = p === q.correct;
+      const isSkipped = p === undefined;
+      const total = ft.questions.length;
+
+      const nav = state.lang === 'ar'
+        ? { back: '← ' + ftL('review'), prev: 'السابق', next: 'التالي' }
+        : { back: '← ' + ftL('review'), prev: t('prev'), next: t('next') };
+
+      const optsHtml = loc.options.map((opt,k)=>{
+        let cls = 'opt';
+        const marks = [];
+        if (k === q.correct) { cls += ' correct'; marks.push('✓'); }
+        if (p === k && k !== q.correct) { cls += ' wrong'; marks.push(ftL('yourAnswer')); }
+        else if (p === k && k === q.correct) { marks.push(ftL('yourAnswer')); }
+        const tag = marks.length
+          ? `<span style="margin-inline-start:auto;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.9">${escapeHtml(marks.join(' · '))}</span>`
+          : '';
+        return `<div class="${cls}" style="cursor:default;"><span class="idx">${k+1}</span><span>${escapeHtml(opt)}</span>${tag}</div>`;
+      }).join('');
+
+      const verdictColor = isSkipped ? 'var(--muted)' : (isCorrect ? 'var(--ok)' : 'var(--bad)');
+      const verdictText = isSkipped
+        ? (state.lang==='ar'?'تم التخطي':state.lang==='sv'?'Hoppade över':'Skipped')
+        : (isCorrect
+            ? (state.lang==='ar'?'إجابة صحيحة':state.lang==='sv'?'Rätt':'Correct')
+            : (state.lang==='ar'?'إجابة خاطئة':state.lang==='sv'?'Fel':'Wrong'));
+
+      mainEl.innerHTML = `
+        <div style="margin-bottom:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="btn" id="ftBack">${escapeHtml(nav.back)}</button>
+          <span style="color:var(--muted);font-size:13px;">#${i+1} / ${total}</span>
+          <span style="margin-inline-start:auto;font-weight:700;color:${verdictColor};">${escapeHtml(verdictText)}</span>
+        </div>
+        ${q.img ? (/\.(mp4|webm|mov)$/i.test(q.img)
+          ? `<video class="q-img" src="${q.img}" controls autoplay muted loop playsinline onerror="this.classList.add('hide')"></video>`
+          : `<img class="q-img" src="${q.img}" alt="question image" onerror="this.classList.add('hide')">`) : ''}
+        <div class="q-text">${escapeHtml(loc.text)}</div>
+        <div class="opts revealed">${optsHtml}</div>
+        ${loc.explanation ? `<div class="expl"><div class="label">${escapeHtml(ftL('answer_label'))} · ${escapeHtml(t('explanation'))}</div>${escapeHtml(loc.explanation)}</div>` : ''}
+        <div class="nav">
+          <button class="btn" id="revPrev" ${i===0?'disabled':''}>${escapeHtml(nav.prev)}</button>
+          <button class="btn" id="revList">${escapeHtml(nav.back)}</button>
+          <button class="btn primary" id="revNext" ${i===total-1?'disabled':''}>${escapeHtml(nav.next)}</button>
+        </div>
+      `;
+      document.getElementById('ftBack').onclick =
+      document.getElementById('revList').onclick = ()=>{
+        state.ft.reviewIdx = null;
+        render();
+        // restore list scroll roughly to the clicked item
+        setTimeout(()=>{
+          const target = mainEl.querySelector(`.review-item[data-rev-idx="${i}"]`);
+          if (target) target.scrollIntoView({block:'center'});
+        }, 20);
+      };
+      document.getElementById('revPrev').onclick = ()=>{
+        if (i > 0) { state.ft.reviewIdx = i - 1; window.scrollTo(0,0); render(); }
+      };
+      document.getElementById('revNext').onclick = ()=>{
+        if (i < total - 1) { state.ft.reviewIdx = i + 1; window.scrollTo(0,0); render(); }
+      };
     }
 
     document.addEventListener('keydown', e=>{
