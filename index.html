@@ -66,8 +66,8 @@
   }
   .lvl.active .ltag { color:var(--accent); background:rgba(77,163,255,.14); }
 
-  .main { overflow-y:auto; padding:40px 48px; max-width:900px; margin:0 auto; width:100%; }
-  @media (max-width:800px) { .main { padding:20px 16px; } }
+  .main { overflow-y:auto; padding:32px 48px; max-width:1040px; margin:0 auto; width:100%; }
+  @media (max-width:800px) { .main { padding:16px 14px; } }
 
   .q-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; gap:12px; flex-wrap:wrap; }
   .q-head .pos { color:var(--muted); font-size:13px; letter-spacing:.06em; }
@@ -75,14 +75,16 @@
   .q-head .score { font-size:13px; color:var(--muted); }
 
   .q-img {
-    width:100%; max-width:680px; border-radius:12px; margin:0 auto 20px;
+    width:100%; max-width:560px; max-height:320px; object-fit:contain;
+    border-radius:12px; margin:0 auto 16px;
     display:block; background:var(--panel); border:1px solid var(--border);
   }
   .q-img.hide { display:none; }
 
-  .q-text { font-size:19px; line-height:1.55; margin:6px 0 22px; }
+  .q-text { font-size:18px; line-height:1.5; margin:4px 0 18px; font-weight:500; }
 
-  .opts { display:flex; flex-direction:column; gap:10px; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:10px; }
+  @media (max-width:800px) { .opts { grid-template-columns:1fr; } }
   .opt {
     background:var(--panel); border:1px solid var(--border);
     color:var(--text); text-align:start; padding:14px 16px; border-radius:10px;
@@ -121,18 +123,70 @@
   .btn.primary { background:var(--accent); color:#06121f; border-color:var(--accent); font-weight:600; }
   .btn.primary:hover { background:#6cb4ff; border-color:#6cb4ff; color:#06121f; }
 
-  .home-head { padding:40px 0 30px; }
-  .home-head h2 { font-size:28px; margin:0 0 6px; }
+  .home-head { padding:28px 0 20px; }
+  .home-head h2 { font-size:30px; margin:0 0 6px; font-weight:700; letter-spacing:-.01em; }
   .home-head p { color:var(--muted); margin:0; font-size:14px; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:14px; }
-  .card {
-    background:var(--panel); border:1px solid var(--border); padding:18px;
-    border-radius:12px; cursor:pointer; transition:border-color .12s, transform .12s;
+
+  .stats-hero {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px;
+    margin-bottom:26px;
   }
-  .card:hover { border-color:var(--accent-dim); transform:translateY(-1px); }
-  .card .ctag { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; }
-  .card h3 { margin:0 0 8px; font-size:15px; line-height:1.3; }
-  .card .cnum { color:var(--muted); font-size:12px; }
+  .stat {
+    background:linear-gradient(135deg, var(--panel), var(--panel2));
+    border:1px solid var(--border); padding:16px 18px; border-radius:12px;
+  }
+  .stat .lbl { font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .stat .val { font-size:22px; font-weight:700; color:var(--text);
+    direction:ltr; unicode-bidi:plaintext; display:inline-block; }
+  .stat .val.ok { color:var(--ok); }
+  .stat .val.accent { color:var(--accent); }
+  .stat .val.amber { color:#f0c674; }
+
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:14px; }
+  .card {
+    background:var(--panel); border:1px solid var(--border); padding:16px;
+    border-radius:12px; cursor:pointer; transition:border-color .12s, transform .12s, background .12s;
+    position:relative; overflow:hidden;
+  }
+  .card:hover { border-color:var(--accent-dim); transform:translateY(-2px); background:var(--panel2); }
+  .card .ctag { font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; }
+  .card h3 { margin:0 0 10px; font-size:15px; line-height:1.35; min-height:40px; }
+  .card .cnum { color:var(--muted); font-size:12px; margin-bottom:10px; }
+  .card .cprog { height:4px; background:var(--panel2); border-radius:99px; overflow:hidden; margin-bottom:6px; }
+  .card .cprog .bar { height:100%; background:var(--accent); transition:width .25s; }
+  .card .cprog .bar.done { background:var(--ok); }
+  .card .cmeta { font-size:11px; color:var(--muted); display:flex; justify-content:space-between;
+    direction:ltr; unicode-bidi:plaintext; }
+  .card.started { border-color:var(--accent-dim); }
+  .card.done { border-color:var(--ok); background:linear-gradient(135deg, var(--panel), rgba(63,207,126,.06)); }
+  .badge { font-size:9px; letter-spacing:.14em; text-transform:uppercase; padding:3px 7px;
+    border-radius:99px; font-weight:700; }
+  .badge.started { color:var(--accent); background:rgba(77,163,255,.14); }
+  .badge.done    { color:var(--ok);     background:rgba(63,207,126,.18); }
+
+  /* sidebar per-level progress */
+  .lvl .lprog { position:absolute; inset:auto 0 0 0; height:2px; background:transparent; }
+  .lvl .lprog .b { height:100%; background:var(--accent); transition:width .3s; }
+  .lvl .lprog .b.done { background:var(--ok); }
+  .lvl { position:relative; overflow:hidden; }
+  .lvl .ldot {
+    width:7px; height:7px; border-radius:99px; margin-inline-end:4px;
+    background:var(--panel2); flex-shrink:0;
+  }
+  .lvl.has-started .ldot { background:var(--accent); }
+  .lvl.has-done .ldot    { background:var(--ok); }
+  .lvl .lrow { display:flex; align-items:center; gap:0; flex:1; min-width:0; }
+
+  /* in-level header: progress inline */
+  .lvl-head {
+    display:flex; justify-content:space-between; align-items:center;
+    margin-bottom:18px; gap:14px; flex-wrap:wrap;
+  }
+  .lvl-head h2 { margin:0; font-size:22px; font-weight:700; }
+  .lvl-head .meta { color:var(--muted); font-size:13px; direction:ltr; unicode-bidi:plaintext; }
+  .lvl-head .bar-wrap { width:100%; height:4px; background:var(--panel); border-radius:99px; overflow:hidden; margin-top:6px; }
+  .lvl-head .bar-wrap .fill { height:100%; background:var(--accent); transition:width .25s; }
+  .lvl-head .bar-wrap .fill.done { background:var(--ok); }
 
   .ham { display:none; position:fixed; top:14px; inset-inline-start:14px; z-index:11;
     background:var(--panel); border:1px solid var(--border); color:var(--text);
@@ -254,6 +308,56 @@
     const FT_PASS = 52;
     const FT_MS = FT_MINUTES * 60 * 1000;
 
+    // ===== Progress persistence =====
+    const PK = 'zourob_progress_v1';
+    const FT_HISTORY_KEY = 'zourob_ft_history_v1';
+    let Progress = loadProgress();
+    function loadProgress(){
+      try {
+        const raw = localStorage.getItem(PK);
+        if (raw) return JSON.parse(raw);
+      } catch(e){}
+      return { levels: {} };
+    }
+    function saveProgress(){
+      try { localStorage.setItem(PK, JSON.stringify(Progress)); } catch(e){}
+    }
+    function lvlProgress(levelId){
+      if (!Progress.levels[levelId]) Progress.levels[levelId] = { answered:[], correct:[] };
+      return Progress.levels[levelId];
+    }
+    function recordPick(levelId, qid, isCorrect){
+      const lp = lvlProgress(levelId);
+      if (!lp.answered.includes(qid)) lp.answered.push(qid);
+      if (isCorrect && !lp.correct.includes(qid)) lp.correct.push(qid);
+      saveProgress();
+    }
+    function lvlStats(L){
+      const lp = lvlProgress(L.id);
+      const total = L.questions.length;
+      const answered = lp.answered.filter(id => L.questions.some(q => q.id === id)).length;
+      const correct = lp.correct.filter(id => L.questions.some(q => q.id === id)).length;
+      return { total, answered, correct,
+               pct: total ? Math.round(answered/total*100) : 0,
+               done: total > 0 && answered >= total };
+    }
+    function resetLvlProgress(levelId){
+      Progress.levels[levelId] = { answered:[], correct:[] };
+      saveProgress();
+    }
+    function resetAllProgress(){
+      Progress = { levels:{} };
+      saveProgress();
+    }
+    function ftHistory(){
+      try { return JSON.parse(localStorage.getItem(FT_HISTORY_KEY) || '[]'); } catch(e){ return []; }
+    }
+    function pushFtHistory(entry){
+      const h = ftHistory();
+      h.unshift(entry);
+      try { localStorage.setItem(FT_HISTORY_KEY, JSON.stringify(h.slice(0,20))); } catch(e){}
+    }
+
     const $ = s => document.querySelector(s);
     const listEl = $('#lvlList');
     const mainEl = $('#main');
@@ -283,13 +387,24 @@
       listEl.innerHTML = '';
       const homeRow = document.createElement('div');
       homeRow.className = 'lvl' + (state.view==='home' ? ' active' : '');
-      homeRow.innerHTML = `<span class="lname">${t('all_levels')}</span><span class="ltag">${t('home')}</span>`;
+      homeRow.innerHTML = `<span class="lrow"><span class="ldot"></span><span class="lname">${t('all_levels')}</span></span><span class="ltag">${t('home')}</span>`;
       homeRow.onclick = ()=>{ state.view='home'; render(); };
       listEl.appendChild(homeRow);
       ZOUROB_DATA.levels.forEach(L=>{
+        const st = lvlStats(L);
+        const cls = 'lvl'
+          + (state.view==='level' && state.levelId===L.id ? ' active' : '')
+          + (st.done ? ' has-done' : (st.answered>0 ? ' has-started' : ''));
         const d = document.createElement('div');
-        d.className = 'lvl' + (state.view==='level' && state.levelId===L.id ? ' active' : '');
-        d.innerHTML = `<span class="lname">${escapeHtml(levelName(L))}</span><span class="ltag">${L.questions.length}</span>`;
+        d.className = cls;
+        d.innerHTML = `
+          <span class="lrow">
+            <span class="ldot"></span>
+            <span class="lname">${escapeHtml(levelName(L))}</span>
+          </span>
+          <span class="ltag">${st.answered}/${st.total}</span>
+          <span class="lprog"><span class="b${st.done?' done':''}" style="width:${st.pct}%"></span></span>
+        `;
         d.onclick = ()=>openLevel(L.id);
         listEl.appendChild(d);
       });
@@ -305,16 +420,65 @@
 
     function renderHome(){
       const totalQ = ZOUROB_DATA.levels.reduce((n,L)=>n+L.questions.length,0);
-      const cards = ZOUROB_DATA.levels.map(L=>`
-        <div class="card" data-id="${L.id}">
-          <div class="ctag">${L.type}</div>
+
+      // overall stats
+      let totalAnswered = 0, totalCorrect = 0, levelsStarted = 0, levelsDone = 0;
+      ZOUROB_DATA.levels.forEach(L => {
+        const s = lvlStats(L);
+        totalAnswered += s.answered;
+        totalCorrect  += s.correct;
+        if (s.answered>0) levelsStarted++;
+        if (s.done) levelsDone++;
+      });
+      const overallPct = totalAnswered ? Math.round(totalCorrect/totalAnswered*100) : 0;
+      const hist = ftHistory();
+      const lastFt = hist[0];
+
+      const statLabels = {
+        en: { answered:'Answered', accuracy:'Accuracy', started:'Levels started', done:'Levels done', lastTest:'Last final test' },
+        ar: { answered:'الإجابات', accuracy:'الدقة', started:'مستويات بدأت', done:'مستويات مكتملة', lastTest:'آخر اختبار نهائي' },
+        sv: { answered:'Besvarade', accuracy:'Noggrannhet', started:'Påbörjade', done:'Klara', lastTest:'Senaste provet' },
+      }[state.lang] || {};
+      const badgeLbl = {
+        en:{ started:'Started', done:'Done' },
+        ar:{ started:'بدأ', done:'تم' },
+        sv:{ started:'Påbörjad', done:'Klar' },
+      }[state.lang] || {};
+
+      const cards = ZOUROB_DATA.levels.map(L=>{
+        const s = lvlStats(L);
+        const cls = 'card' + (s.done ? ' done' : (s.answered>0 ? ' started' : ''));
+        const badge = s.done ? `<span class="badge done">${escapeHtml(badgeLbl.done)}</span>`
+                     : (s.answered>0 ? `<span class="badge started">${escapeHtml(badgeLbl.started)}</span>` : '');
+        const acc = s.answered ? Math.round(s.correct/s.answered*100) : 0;
+        return `
+        <div class="${cls}" data-id="${L.id}">
+          <div class="ctag"><span>${L.type}</span>${badge}</div>
           <h3>${escapeHtml(levelName(L))}</h3>
-          <div class="cnum">${L.questions.length} ${t('question').toLowerCase()}${L.questions.length===1?'':'s'}</div>
-        </div>`).join('');
+          <div class="cnum">${s.total} ${t('question').toLowerCase()}${s.total===1?'':'s'}</div>
+          <div class="cprog"><div class="bar${s.done?' done':''}" style="width:${s.pct}%"></div></div>
+          <div class="cmeta">
+            <span>${s.answered}/${s.total}</span>
+            <span>${s.answered ? acc+'% '+t('correct') : '—'}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      const lastFtLine = lastFt
+        ? `${lastFt.correct}/${lastFt.total} · ${new Date(lastFt.at).toLocaleDateString()}`
+        : '—';
+
       mainEl.innerHTML = `
         <div class="home-head">
           <h2>${t('title')}</h2>
           <p>${ZOUROB_DATA.levels.length} · ${totalQ} · ${t('subtitle')}</p>
+        </div>
+        <div class="stats-hero">
+          <div class="stat"><div class="lbl">${escapeHtml(statLabels.answered||'Answered')}</div><div class="val accent">${totalAnswered}/${totalQ}</div></div>
+          <div class="stat"><div class="lbl">${escapeHtml(statLabels.accuracy||'Accuracy')}</div><div class="val ok">${overallPct}%</div></div>
+          <div class="stat"><div class="lbl">${escapeHtml(statLabels.started||'Levels started')}</div><div class="val">${levelsStarted}/${ZOUROB_DATA.levels.length}</div></div>
+          <div class="stat"><div class="lbl">${escapeHtml(statLabels.done||'Levels done')}</div><div class="val ok">${levelsDone}/${ZOUROB_DATA.levels.length}</div></div>
+          <div class="stat"><div class="lbl">${escapeHtml(statLabels.lastTest||'Last final test')}</div><div class="val amber">${escapeHtml(lastFtLine)}</div></div>
         </div>
         <div class="grid">${cards}</div>
         <div class="hint">${t('hint')}</div>
@@ -347,12 +511,15 @@
         return `<button class="${cls}" data-i="${i}"><span class="idx">${i+1}</span><span>${escapeHtml(opt)}</span></button>`;
       }).join('');
 
+      const st = lvlStats(L);
       mainEl.innerHTML = `
-        <div class="q-head">
-          <div class="lvltitle">${escapeHtml(levelName(L))}</div>
-          <div class="pos">${t('question')} ${state.qIdx+1} / ${L.questions.length}</div>
-          <div class="score">${correctCount}/${answered} ${t('correct')}</div>
+        <div class="lvl-head">
+          <div>
+            <h2>${escapeHtml(levelName(L))}</h2>
+            <div class="meta">${t('question')} ${state.qIdx+1} / ${L.questions.length}  ·  ${correctCount}/${answered} ${t('correct')}  ·  ${st.answered}/${st.total} ${state.lang==='ar'?'إجمالي':state.lang==='sv'?'totalt':'total'}</div>
+          </div>
         </div>
+        <div class="bar-wrap" style="margin:-10px 0 20px;"><div class="fill${st.done?' done':''}" style="width:${st.pct}%"></div></div>
         ${q.img ? (/\.(mp4|webm|mov)$/i.test(q.img)
           ? `<video class="q-img" src="${q.img}" controls autoplay muted loop playsinline onerror="this.classList.add('hide')"></video>`
           : `<img class="q-img" src="${q.img}" alt="question image" onerror="this.classList.add('hide')">`) : ''}
@@ -378,6 +545,8 @@
       const q = L.questions[state.qIdx];
       if(state.picks[q.id]!==undefined) return;
       state.picks[q.id] = (i===-1 ? -2 : i);
+      // record to persistent progress (reveal counts as answered)
+      recordPick(L.id, q.id, i === q.correct);
       render();
     }
     function go(d){
@@ -569,8 +738,20 @@
 
     function submitFinalTest(autoByTimer){
       clearInterval(ftTimerHandle);
-      state.ft.submittedMs = Date.now();
-      state.ft.autoByTimer = !!autoByTimer;
+      const ft = state.ft;
+      ft.submittedMs = Date.now();
+      ft.autoByTimer = !!autoByTimer;
+      // compute + record history
+      let correct = 0;
+      ft.questions.forEach((e,i)=>{ if(ft.picks[i] === e.q.correct) correct++; });
+      pushFtHistory({
+        at: ft.submittedMs,
+        correct,
+        total: ft.questions.length,
+        passed: correct >= FT_PASS,
+        durationMs: ft.submittedMs - ft.startMs,
+        auto: !!autoByTimer,
+      });
       state.view = 'ft_done';
       render();
     }
